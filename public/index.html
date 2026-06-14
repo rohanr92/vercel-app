@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Bridge · Mirakl → Shopify</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3efe7; --paper-2:#ebe5d9; --card:#fbf9f4;
+    --ink:#1c2230; --ink-soft:#4a5163; --line:#d8d0c0;
+    --blue:#243b6b; --blue-bright:#3559a8;
+    --green:#2f7d4f; --green-bg:#e4f0e6;
+    --amber:#9a6a16; --amber-bg:#f5ebd4;
+    --red:#a33a2f; --red-bg:#f4e0dc;
+    --shadow:0 1px 2px rgba(28,34,48,.06),0 8px 28px rgba(28,34,48,.07);
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Inter',system-ui,sans-serif;color:var(--ink);
+    background:var(--paper);
+    background-image:radial-gradient(circle at 1px 1px,rgba(28,34,48,.04) 1px,transparent 0);
+    background-size:22px 22px;
+    line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px 80px}
+
+  /* header */
+  header{display:flex;align-items:baseline;justify-content:space-between;
+    padding:30px 0 22px;flex-wrap:wrap;gap:12px}
+  .brand{display:flex;align-items:baseline;gap:14px}
+  .mark{font-family:'Fraunces',serif;font-size:27px;font-weight:600;letter-spacing:-.02em;
+    color:var(--blue)}
+  .mark .arr{color:var(--amber);font-style:italic;padding:0 2px}
+  .sub{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft)}
+  .store-chip{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:6px 13px;display:flex;align-items:center;gap:7px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 3px var(--green-bg)}
+
+  /* stepper */
+  .steps{display:flex;gap:8px;margin:6px 0 26px;font-family:var(--mono);
+    font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);
+    flex-wrap:wrap}
+  .steps b{color:var(--ink);font-weight:700}
+  .steps .s{display:flex;align-items:center;gap:8px}
+  .steps .s::after{content:"";width:26px;height:1px;background:var(--line);margin-left:2px}
+  .steps .s:last-child::after{display:none}
+  .steps .s.on b{color:var(--blue-bright)}
+
+  h2.eyebrow{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--amber);margin-bottom:12px}
+
+  /* dropzone */
+  .drop{display:block;width:100%;position:relative;background:var(--card);
+    border:1.5px dashed var(--line);
+    border-radius:16px;padding:46px 28px;text-align:center;cursor:pointer;
+    transition:border-color .18s,background .18s,transform .18s;box-shadow:var(--shadow)}
+  .drop:hover{border-color:var(--blue-bright);background:#fff}
+  .drop.over{border-color:var(--blue-bright);background:#fff;border-style:solid;
+    transform:scale(1.006)}
+  .drop .ico{width:46px;height:46px;margin:0 auto 14px;color:var(--blue)}
+  .drop h3{font-family:'Fraunces',serif;font-size:22px;font-weight:500;margin-bottom:5px}
+  .drop p{color:var(--ink-soft);font-size:14px}
+  .drop .formats{margin-top:14px;font-family:var(--mono);font-size:11px;letter-spacing:.05em;
+    color:var(--ink-soft)}
+  .drop .formats span{background:var(--paper-2);border-radius:5px;padding:3px 8px;margin:0 3px}
+  input[type=file]{display:none}
+
+  /* panel */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);margin-top:22px;overflow:hidden}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:17px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .panel-head .file{font-weight:600;display:flex;align-items:center;gap:9px}
+  .panel-head .file .fi{color:var(--blue)}
+  .panel-head .meta{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+
+  /* warnings */
+  .warn{background:var(--amber-bg);color:var(--amber);border-bottom:1px solid var(--line);
+    padding:11px 22px;font-size:13px;display:flex;gap:9px;align-items:flex-start}
+
+  /* order table */
+  .rows{max-height:50vh;overflow-y:auto}
+  .row{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:start;
+    padding:12px 22px;border-bottom:1px solid var(--line);font-size:14px}
+  .row:last-child{border-bottom:none}
+  .row .num{font-family:var(--mono);font-size:11px;color:var(--ink-soft);padding-top:2px;
+    overflow:hidden;text-overflow:ellipsis}
+  .row .who{font-weight:600}
+  .row .addr{font-size:12.5px;color:var(--ink-soft);margin-top:1px}
+  .row .items{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);margin-top:3px;
+    white-space:pre-wrap}
+  .row .amt{font-family:var(--mono);font-weight:700;text-align:right;white-space:nowrap}
+  .row .st{display:flex;align-items:center;gap:7px;justify-content:flex-end;padding-top:1px}
+  .pill{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;
+    text-transform:uppercase;padding:3px 8px;border-radius:6px}
+  .pill.created{color:var(--green);background:var(--green-bg)}
+  .pill.skipped{color:var(--amber);background:var(--amber-bg)}
+  .pill.failed{color:var(--red);background:var(--red-bg)}
+  .pill.pending{color:var(--ink-soft);background:var(--paper-2)}
+  .pill.working{color:var(--blue-bright);background:#e3e9f5}
+  .row .detail{grid-column:2/4;font-size:12px;color:var(--red);margin-top:2px;display:none}
+  .row.is-failed .detail{display:block}
+  .row .shopify{font-family:var(--mono);font-size:11px;color:var(--green);font-weight:700}
+
+  .spin{width:13px;height:13px;border:2px solid #c9d3ea;border-top-color:var(--blue-bright);
+    border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* action bar */
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:16px 22px;border-top:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+  .tally{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);display:flex;gap:16px;
+    flex-wrap:wrap}
+  .tally b{color:var(--ink)}
+  .tally .g{color:var(--green)} .tally .a{color:var(--amber)} .tally .r{color:var(--red)}
+  .actions{display:flex;gap:10px}
+  button{font-family:'Inter',sans-serif;font-size:14px;font-weight:600;cursor:pointer;
+    border-radius:10px;padding:11px 20px;border:1px solid transparent;transition:.16s}
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-primary:hover{background:var(--blue-bright)}
+  .btn-primary:disabled{background:var(--line);color:var(--ink-soft);cursor:not-allowed}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border-color:var(--line)}
+  .btn-ghost:hover{color:var(--ink);border-color:var(--ink-soft)}
+
+  /* history */
+  .hist{margin-top:46px}
+  .hist-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+  .hist-head h2{font-family:'Fraunces',serif;font-size:21px;font-weight:500}
+  .hist-empty{font-size:13.5px;color:var(--ink-soft);background:var(--card);
+    border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center}
+  .hentry{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    margin-bottom:10px;overflow:hidden}
+  .hentry summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;
+    align-items:center;justify-content:space-between;gap:12px}
+  .hentry summary::-webkit-details-marker{display:none}
+  .hentry .hfile{font-weight:600;display:flex;align-items:center;gap:9px;min-width:0}
+  .hentry .hfile span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .htime{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft)}
+  .hbadges{display:flex;gap:7px;align-items:center;font-family:var(--mono);font-size:11px;
+    font-weight:700}
+  .hbadges .g{color:var(--green)} .hbadges .a{color:var(--amber)} .hbadges .r{color:var(--red)}
+  .hbody{border-top:1px solid var(--line);padding:6px 0}
+  .hrow{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:8px 18px;
+    font-size:13px;align-items:center}
+  .hrow .hn{font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+  .chev{transition:transform .2s;color:var(--ink-soft)}
+  details[open] .chev{transform:rotate(90deg)}
+
+  footer{text-align:center;font-family:var(--mono);font-size:11px;color:var(--ink-soft);
+    margin-top:50px;letter-spacing:.04em}
+
+  .hidden{display:none!important}
+  @media(max-width:640px){
+    .row{grid-template-columns:1fr auto}.row .num{display:none}
+    .bar{flex-direction:column;align-items:stretch}.actions{justify-content:stretch}
+    .actions button{flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="mark">Order Bridge</div>
+      <div class="sub">Mirakl <span class="arr">→</span> Shopify</div>
+    </div>
+    <div class="store-chip"><span class="dot"></span>solomon-sage.myshopify.com</div>
+  </header>
+
+  <div class="steps">
+    <div class="s on" id="step1"><b>1 · Drop file</b></div>
+    <div class="s" id="step2"><b>2 · Review orders</b></div>
+    <div class="s" id="step3"><b>3 · Upload & report</b></div>
+  </div>
+
+  <!-- STEP 1 -->
+  <section id="dropSection">
+    <h2 class="eyebrow">Step one — bring in an order export</h2>
+    <label class="drop" id="drop">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M12 16V4m0 0L7 9m5-5 5 5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/>
+      </svg>
+      <h3>Drop your order file here</h3>
+      <p>or click to choose from your computer</p>
+      <div class="formats"><span>.xlsx</span><span>.csv</span> Mirakl / marketplace exports</div>
+      <input type="file" id="fileInput" accept=".xlsx,.xlsm,.csv">
+    </label>
+  </section>
+
+  <!-- STEP 2+3 -->
+  <section id="panelSection" class="hidden">
+    <h2 class="eyebrow" id="reviewEyebrow">Step two — review before sending</h2>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="file"><svg class="fi" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M5 3h9l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg><span id="fileName">—</span></div>
+        <div class="meta" id="fileMeta"></div>
+      </div>
+      <div id="warnBox"></div>
+      <div class="rows" id="rows"></div>
+      <div class="bar">
+        <div class="tally" id="tally"></div>
+        <div class="actions">
+          <button class="btn-ghost" id="cancelBtn">Choose another file</button>
+          <button class="btn-primary" id="uploadBtn">Upload to Shopify</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="hist">
+    <div class="hist-head">
+      <h2>Upload history</h2>
+      <span class="htime" id="histCount"></span>
+    </div>
+    <div id="histList"><div class="hist-empty">No uploads yet. Your first batch will appear here.</div></div>
+  </section>
+
+  <footer>Orders import as custom line items · inventory untouched · no customer emails sent</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let session = null;        // {stored_file, original_name, orders}
+let rowEls = {};           // mirakl_order -> row element
+
+const fileInput=$('#fileInput'), drop=$('#drop');
+
+// ---- drag & drop ----
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',ev=>{ if(ev.dataTransfer.files.length) handleFile(ev.dataTransfer.files[0]); });
+fileInput.addEventListener('change',()=>{ if(fileInput.files.length) handleFile(fileInput.files[0]); });
+
+function setStep(n){
+  [1,2,3].forEach(i=>$('#step'+i).classList.toggle('on',i===n));
+}
+
+function readFileB64(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onload=()=>res(fr.result.split(',')[1]);
+    fr.onerror=()=>rej(new Error('Could not read file'));
+    fr.readAsDataURL(file);
+  });
+}
+
+async function handleFile(file){
+  $('#dropSection').classList.add('hidden');
+  $('#panelSection').classList.remove('hidden');
+  $('#fileName').textContent=file.name;
+  $('#fileMeta').textContent='Reading…';
+  $('#rows').innerHTML='<div class="row"><div></div><div style="color:var(--ink-soft)">Parsing file…</div><div></div></div>';
+  $('#warnBox').innerHTML=''; $('#tally').innerHTML=''; setStep(2);
+  try{
+    const b64=await readFileB64(file);
+    const r=await fetch('/api/preview',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({filename:file.name,data_b64:b64})});
+    const d=await r.json();
+    if(!r.ok){ showError(d.error||'Could not read the file.'); return; }
+    d.original_name=file.name; session=d; rowEls={};
+    renderPreview(d);
+  }catch(e){ showError('Upload failed: '+e.message); }
+}
+
+function showError(msg){
+  $('#warnBox').innerHTML=`<div class="warn">⚠ ${escapeHtml(msg)}</div>`;
+  $('#rows').innerHTML='';
+  $('#fileMeta').textContent='';
+  $('#tally').innerHTML='';
+  $('#uploadBtn').disabled=true;
+}
+
+function renderPreview(d){
+  $('#fileMeta').textContent=`${d.count} orders · ${d.line_count} line items`;
+  $('#warnBox').innerHTML=(d.warnings||[]).map(w=>`<div class="warn">⚠ ${escapeHtml(w)}</div>`).join('');
+  if(!d.orders.length){
+    $('#rows').innerHTML='<div class="row"><div></div><div style="color:var(--ink-soft)">No orders found in this file.</div><div></div></div>';
+    $('#uploadBtn').disabled=true; return;
+  }
+  $('#uploadBtn').disabled=false;
+  $('#rows').innerHTML='';
+  d.orders.forEach(o=>{
+    const items=o.line_items.map(li=>`${li.quantity}× ${li.title} [${li.sku}] $${li.priceSet.shopMoney.amount}`).join('\n');
+    const a=o.ship;
+    const addr=[a.address1,a.address2,`${a.city}, ${a.provinceCode} ${a.zip}`].filter(Boolean).join(' · ');
+    const el=document.createElement('div'); el.className='row';
+    el.innerHTML=`
+      <div class="num">${shortNum(o.mirakl_order)}</div>
+      <div>
+        <div class="who">${escapeHtml((a.firstName+' '+a.lastName).trim()||'—')}</div>
+        <div class="addr">${escapeHtml(addr)}</div>
+        <div class="items">${escapeHtml(items)}</div>
+        <div class="detail"></div>
+      </div>
+      <div class="st"><span class="amt">$${o.total.toFixed(2)}</span><span class="pill pending">Ready</span></div>`;
+    $('#rows').appendChild(el); rowEls[o.mirakl_order]=el;
+  });
+  $('#tally').innerHTML=`<span><b>${d.count}</b> orders ready · <b>$${d.orders.reduce((s,o)=>s+o.total,0).toFixed(2)}</b> total</span>`;
+}
+
+// ---- upload via SSE ----
+$('#uploadBtn').addEventListener('click',startUpload);
+$('#cancelBtn').addEventListener('click',reset);
+
+async function startUpload(){
+  if(!session) return;
+  $('#uploadBtn').disabled=true; $('#cancelBtn').disabled=true;
+  $('#reviewEyebrow').textContent='Step three — uploading to Shopify';
+  setStep(3);
+  Object.values(rowEls).forEach(el=>setPill(el,'pending','Queued'));
+
+  const counts={created:0,skipped:0,failed:0};
+  const results=[];
+  for(const o of session.orders){
+    const el=rowEls[o.mirakl_order];
+    if(el) setPill(el,'working','');
+    let res;
+    try{
+      const r=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({order:o})});
+      res=await r.json();
+      if(res.error){ res={order:o.mirakl_order,name:'',status:'failed',detail:res.error,shopify:null,total:o.total}; }
+    }catch(e){
+      res={order:o.mirakl_order,name:'',status:'failed',detail:e.message,shopify:null,total:o.total};
+    }
+    results.push(res);
+    applyResult(res,counts);
+  }
+
+  const summary={created:counts.created,skipped:counts.skipped,failed:counts.failed};
+  const entry={id:Date.now().toString(36),file:session.original_name||'upload',
+    timestamp:new Date().toISOString(),summary,results};
+  try{
+    await fetch('/api/history',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({entry})});
+  }catch(e){}
+  finishUpload(summary); loadHistory();
+}
+
+function applyResult(res,counts){
+  const el=rowEls[res.order]; if(!el) return;
+  el.classList.toggle('is-failed',res.status==='failed');
+  if(res.status==='created'){
+    counts.created++; setPill(el,'created',res.shopify||'Created');
+  }else if(res.status==='skipped'){
+    counts.skipped++; setPill(el,'skipped','Skipped');
+  }else{
+    counts.failed++; setPill(el,'failed','Failed'); el.querySelector('.detail').textContent=res.detail;
+  }
+  updateTally(counts);
+}
+
+function updateTally(c){
+  $('#tally').innerHTML=`<span class="g"><b>${c.created}</b> created</span>`+
+    `<span class="a"><b>${c.skipped}</b> skipped</span>`+
+    `<span class="r"><b>${c.failed}</b> failed</span>`;
+}
+
+function finishUpload(s){
+  $('#cancelBtn').disabled=false; $('#cancelBtn').textContent='Upload another file';
+  $('#reviewEyebrow').textContent='Done — here is the report';
+}
+
+function setPill(el,cls,text){
+  const st=el.querySelector('.st');
+  const old=st.querySelector('.pill'); if(old) old.remove();
+  const sp=document.createElement('span'); sp.className='pill '+cls;
+  if(cls==='working'){ sp.innerHTML='<span class="spin"></span>'; }
+  else sp.textContent=text;
+  st.appendChild(sp);
+}
+
+function reset(){
+  session=null; rowEls={}; fileInput.value='';
+  $('#panelSection').classList.add('hidden');
+  $('#dropSection').classList.remove('hidden');
+  $('#uploadBtn').disabled=false; $('#cancelBtn').disabled=false;
+  $('#cancelBtn').textContent='Choose another file';
+  $('#reviewEyebrow').textContent='Step two — review before sending';
+  setStep(1);
+}
+
+// ---- history ----
+async function loadHistory(){
+  const r=await fetch('/api/history'); const h=await r.json();
+  $('#histCount').textContent=h.length?`${h.length} batch${h.length>1?'es':''}`:'';
+  if(!h.length){ return; }
+  $('#histList').innerHTML=h.map(renderHist).join('');
+}
+
+function renderHist(e){
+  const s=e.summary;
+  const rows=e.results.map(r=>{
+    const cls=r.status==='created'?'g':r.status==='skipped'?'a':'r';
+    const right=r.status==='created'?(r.shopify||'created'):r.status==='skipped'?'skipped':escapeHtml(r.detail||'failed');
+    return `<div class="hrow"><div><span class="hn">${shortNum(r.order)}</span> ${escapeHtml(r.name||'—')}</div>
+      <div class="hn">$${(r.total||0).toFixed(2)}</div>
+      <div class="hbadges ${cls}">${right}</div></div>`;
+  }).join('');
+  return `<details class="hentry">
+    <summary>
+      <div class="hfile">
+        <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+        <span>${escapeHtml(e.file)}</span>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center">
+        <div class="hbadges"><span class="g">${s.created}✓</span><span class="a">${s.skipped}↷</span><span class="r">${s.failed}✕</span></div>
+        <span class="htime">${fmtTime(e.timestamp)}</span>
+      </div>
+    </summary>
+    <div class="hbody">${rows}</div>
+  </details>`;
+}
+
+// ---- utils ----
+function shortNum(n){ return (n||'').split('-')[0]||n; }
+function fmtTime(iso){ const d=new Date(iso);
+  return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+
+         d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+loadHistory();
+</script>
+</body>
+</html>
