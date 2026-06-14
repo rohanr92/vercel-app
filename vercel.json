@@ -1,5 +1,13 @@
 {
-  "rewrites": [
-    { "source": "/", "destination": "/index.html" }
+  "builds": [
+    { "src": "api/*.py", "use": "@vercel/python" },
+    { "src": "public/**", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/api/preview", "dest": "api/preview.py" },
+    { "src": "/api/upload", "dest": "api/upload.py" },
+    { "src": "/api/history", "dest": "api/history.py" },
+    { "src": "/", "dest": "public/index.html" },
+    { "src": "/(.*)", "dest": "public/$1" }
   ]
 }
