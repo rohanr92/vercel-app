@@ -108,6 +108,11 @@
   .row .detail{grid-column:2/4;font-size:12px;color:var(--red);margin-top:2px;display:none}
   .row.is-failed .detail{display:block}
   .row .shopify{font-family:var(--mono);font-size:11px;color:var(--green);font-weight:700}
+  .row.is-flagged{background:linear-gradient(90deg,var(--amber-bg) 0,transparent 70%);
+    box-shadow:inset 3px 0 0 var(--amber)}
+  .row .flag{font-size:12px;color:var(--amber);font-weight:600;margin-top:3px;
+    display:flex;align-items:center;gap:5px}
+  .pill.flag{color:var(--amber);background:var(--amber-bg)}
 
   .spin{width:13px;height:13px;border:2px solid #c9d3ea;border-top-color:var(--blue-bright);
     border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
@@ -292,19 +297,29 @@ function renderPreview(d){
     const items=o.line_items.map(li=>`${li.quantity}× ${li.title} [${li.sku}] $${li.priceSet.shopMoney.amount}`).join('\n');
     const a=o.ship;
     const addr=[a.address1,a.address2,`${a.city}, ${a.provinceCode} ${a.zip}`].filter(Boolean).join(' · ');
-    const el=document.createElement('div'); el.className='row';
+    // Flag anything a shipper should eyeball before sending
+    const flags=[];
+    if(!a.address2) flags.push('No address line 2');
+    if(!a.phone) flags.push('No phone');
+    if(!a.address1) flags.push('No street address');
+    if(!a.zip) flags.push('No ZIP');
+    const flagged=flags.length>0;
+    const el=document.createElement('div'); el.className='row'+(flagged?' is-flagged':'');
     el.innerHTML=`
       <div class="num">${shortNum(o.mirakl_order)}</div>
       <div>
         <div class="who">${escapeHtml((a.firstName+' '+a.lastName).trim()||'—')}</div>
         <div class="addr">${escapeHtml(addr)}</div>
+        ${flagged?`<div class="flag">⚑ Check: ${flags.join(' · ')}</div>`:''}
         <div class="items">${escapeHtml(items)}</div>
         <div class="detail"></div>
       </div>
-      <div class="st"><span class="amt">$${o.total.toFixed(2)}</span><span class="pill pending">Ready</span></div>`;
+      <div class="st"><span class="amt">$${o.total.toFixed(2)}</span><span class="pill ${flagged?'flag':'pending'}">${flagged?'Check':'Ready'}</span></div>`;
     $('#rows').appendChild(el); rowEls[o.mirakl_order]=el;
   });
-  $('#tally').innerHTML=`<span><b>${d.count}</b> orders ready · <b>$${d.orders.reduce((s,o)=>s+o.total,0).toFixed(2)}</b> total</span>`;
+  const flaggedCount=d.orders.filter(o=>!o.ship.address2||!o.ship.phone||!o.ship.address1||!o.ship.zip).length;
+  $('#tally').innerHTML=`<span><b>${d.count}</b> orders ready · <b>$${d.orders.reduce((s,o)=>s+o.total,0).toFixed(2)}</b> total</span>`+
+    (flaggedCount?`<span class="a"><b>${flaggedCount}</b> need a quick look</span>`:'');
 }
 
 // ---- upload via SSE ----
@@ -350,9 +365,9 @@ function applyResult(res,counts){
   const el=rowEls[res.order]; if(!el) return;
   el.classList.toggle('is-failed',res.status==='failed');
   if(res.status==='created'){
-    counts.created++; setPill(el,'created',res.shopify||'Created');
+    counts.created++; el.classList.remove('is-flagged'); setPill(el,'created',res.shopify||'Created');
   }else if(res.status==='skipped'){
-    counts.skipped++; setPill(el,'skipped','Skipped');
+    counts.skipped++; el.classList.remove('is-flagged'); setPill(el,'skipped','Skipped');
   }else{
     counts.failed++; setPill(el,'failed','Failed'); el.querySelector('.detail').textContent=res.detail;
   }
